@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAC Database Systems</title>
+    <!-- Tailwind CSS CDN for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to enhance Tailwind, ensuring responsiveness and aesthetics */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Ensure input elements scale correctly with padding */
+        input[type="text"],
+        input[type="tel"],
+        
+        input[type="number"],
+        input[type="email"],
+        input[type="file"], /* Added file input type */
+        textarea {
+            width: calc(100% - 2rem); /* Adjust for padding */
+        }
+
+        /* Specific styling for the table header, not easily done with Tailwind defaults */
+        #customerTable thead th {
+            background-color: #3b82f6; /* Blue-500 from Tailwind */
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 2px solid #e5e7eb; /* Gray-200 */
+        }
+
+        /* Styles for table rows, for better readability */
+        #customerTable tbody tr:nth-child(even) {
+            background-color: #eff6ff;
+             padding: 1.75rem; /* Blue-50 */
+        }
+
+        #customerTable tbody tr:hover {
+            background-color: #dbeafe; /* Blue-100 */
+        }
+
+        /* Responsive table cell padding and alignment */
+        #customerTable tbody td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+
+        /* Custom alert/modal styling - avoiding alert() */
+        .custom-alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            text-align: center;
+            border: 1px solid #d1d5db;
+            max-width: 90%;
+            box-sizing: border-box;
+        }
+
+        .custom-alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.5rem;
+            text-decoration: none;
+        }
+        
+        .logo span {
+            color: var(--accent); /* This variable is not defined, will default to browser's color */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="bg-blue-600 text-white p-6 rounded-lg shadow-lg mb-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between">
+                <div class="flex items-center mb-4 sm:mb-0">
+                    <a href="#" class="text-2xl font-bold">TAC<span class="text-blue-200">.</span></a>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold">D atabase Systems</h1>
+            </div>
+        </header>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="success-message hidden fade-in">
+            <span id="successText"></span>
+        </div>
+
+        <!-- Statistics Dashboard -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-lg font-semibold text-gray-700">Total Partners</h3>
+                <p id="totalCount" class="text-3xl font-bold text-blue-600">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-lg font-semibold text-gray-700">Available</h3>
+                <p id="availableCount" class="text-3xl font-bold text-green-600">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-lg font-semibold text-gray-700">Companies</h3>
+                <p id="companyCount" class="text-3xl font-bold text-purple-600">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-lg font-semibold text-gray-700">Avg Age</h3>
+                <p id="avgAge" class="text-3xl font-bold text-orange-600">0</p>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Form Section -->
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h2 class="text-xl font-bold text-blue-600 mb-6">
+                        <span id="formTitle">Add New Partner</span>
+                    </h2>
+                    
+                    <form id="customerForm" class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Name & Surname *</label>
+                            <input type="text" id="name" required 
+                                   class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div id="nameError" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+                            <input type="tel" id="phone" required 
+                                   class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div id="phoneError" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                            <input type="email" id="email" required 
+                                   class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div id="emailError" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="company" class="block text-sm font-medium text-gray-700 mb-1">Company *</label>
+                            <input type="text" id="company" required 
+                                   class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div id="companyError" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="address" class="block text-sm font-medium text-gray-700 mb-1">Address *</label>
+                            <textarea id="address" rows="3" required 
+                                    class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"></textarea>
+                            <div id="addressError" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="age" class="block text-sm font-medium text-gray-700 mb-1">Age *</label>
+                            <input type="number" id="age" min="16" max="120" required 
+                                   class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div id="ageError" class="error-message hidden"></div>
+                        </div>
+                        
+                        <!-- File Upload Input -->
+                        <div>
+                            <label for="fileUpload" class="block text-sm font-medium text-gray-700 mb-1">Upload Document (Optional)</label>
+                            <input type="file" id="fileUpload" 
+                                   class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="available" 
+                                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                            <label for="available" class="ml-2 text-sm font-medium text-gray-700">Available for projects</label>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button type="submit" id="submitBtn"
+                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-md transition duration-200 transform hover:scale-105">
+                                Add Partner
+                            </button>
+                            <button type="button" id="cancelBtn" 
+                                    class="w-full mt-2 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-md transition duration-200 hidden">
+                                Cancel Edit
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Table Section -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-lg">
+                    <!-- Search and Controls -->
+                    <div class="p-4 border-b border-gray-200">
+                        <div class="flex flex-col sm:flex-row gap-4 items-center justify-between">
+                            <div class="flex-1">
+                                <input type="text" id="searchInput" 
+                                       placeholder="Search partners..."
+                                       class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="flex gap-2">
+                                <button id="exportBtn" 
+                                        class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition duration-200">
+                                    Export CSV
+                                </button>
+                                <button id="importBtn" 
+                                        class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md transition duration-200">
+                                    Import CSV
+                                </button>
+                                <input type="file" id="importFile" accept=".csv" class="hidden">
+                                <button id="clearBtn" 
+                                        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition duration-200">
+                                    Clear All
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Table -->
+                    <div class="table-container">
+                        <table id="customerTable" class="w-full">
+                            <thead>
+                                <tr class="text-left">
+                                    <th class="p-3 font-semibold">Name</th>
+                                    <th class="p-3 font-semibold">Phone</th>
+                                    <th class="p-3 font-semibold">Email</th>
+                                    <th class="p-3 font-semibold">Company</th>
+                                    <th class="p-3 font-semibold">Address</th>
+                                    <th class="p-3 font-semibold">Age</th>
+                                    <th class="p-3 font-semibold">Available</th>
+                                    <th class="p-3 font-semibold">Files</th> <!-- New header for files -->
+                                    <th class="p-3 font-semibold">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerTableBody">
+                                <!-- Partners will be rendered here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-8 border-t border-gray-200 text-center text-gray-600">
+            <div class="mb-4">
+                <p>&copy; 2025 TAC | Tactical Architecture & Control. All Rights Reserved.</p>
+                <p>Contact: <a href="mailto:tac@cyberservices.com" class="text-blue-600 hover:underline">tac@cyberservices.com</a> | 
+                   <a href="tel:+27719751571" class="text-blue-600 hover:underline">+27 71 975 1571</a></p>
+                <p>Address: 9 Richard Rd. Sandton Johannesburg, South Africa</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Custom Alert/Modal HTML -->
+    <div id="customAlertDialog" class="hidden custom-alert">
+        <p id="customAlertMessage" class="text-lg mb-4"></p>
+        <button id="customAlertConfirmBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full mr-2">OK</button>
+        <button id="customAlertCancelBtn" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-full hidden">Cancel</button>
+    </div>
+    <div id="customAlertOverlay" class="hidden custom-alert-overlay"></div>
+
+    <script>
+        class CustomerDatabase {
+            constructor() {
+                this.customers = this.loadCustomers();
+                this.editingIndex = -1;
+                this.initializeEventListeners();
+                this.renderTable();
+                this.updateStats();
+            }
+
+            // Load customers from localStorage
+            loadCustomers() {
+                try {
+                    const saved = localStorage.getItem('customerDatabase');
+                    return saved ? JSON.parse(saved) : [];
+                } catch (error) {
+                    console.error('Error loading customers:', error);
+                    return [];
+                }
+            }
+
+            // Save customers to localStorage
+            saveCustomers() {
+                try {
+                    localStorage.setItem('customerDatabase', JSON.stringify(this.customers));
+                } catch (error) {
+                    console.error('Error saving customers:', error);
+                    this.showMessage('Error saving data. Please try again.', 'error');
+                }
+            }
+
+            // Initialize all event listeners
+            initializeEventListeners() {
+                const form = document.getElementById('customerForm');
+                const searchInput = document.getElementById('searchInput');
+                const exportBtn = document.getElementById('exportBtn');
+                const importBtn = document.getElementById('importBtn');
+                const importFile = document.getElementById('importFile');
+                const clearBtn = document.getElementById('clearBtn');
+                const cancelBtn = document.getElementById('cancelBtn');
+
+                form.addEventListener('submit', (e) => this.handleSubmit(e));
+                searchInput.addEventListener('input', (e) => this.handleSearch(e));
+                exportBtn.addEventListener('click', () => this.exportToCSV());
+                importBtn.addEventListener('click', () => importFile.click());
+                importFile.addEventListener('change', (e) => this.handleImport(e));
+                clearBtn.addEventListener('click', () => this.clearAllData());
+                cancelBtn.addEventListener('click', () => this.cancelEdit());
+            }
+
+            // Validate form data
+            validateForm(formData) {
+                const errors = {};
+                
+                // Name validation
+                if (!formData.name || formData.name.length < 2) {
+                    errors.name = 'Name must be at least 2 characters long';
+                }
+
+                // Phone validation
+                const phoneRegex = /^[\+]?[\d\s\-\(\)]{10,}$/;
+                if (!formData.phone || !phoneRegex.test(formData.phone)) {
+                    errors.phone = 'Please enter a valid phone number';
+                }
+
+                // Email validation
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!formData.email || !emailRegex.test(formData.email)) {
+                    errors.email = 'Please enter a valid email address';
+                }
+
+                // Company validation
+                if (!formData.company || formData.company.length < 2) {
+                    errors.company = 'Company name must be at least 2 characters long';
+                }
+
+                // Address validation
+                if (!formData.address || formData.address.length < 5) {
+                    errors.address = 'Address must be at least 5 characters long';
+                }
+
+                // Age validation
+                if (!formData.age || formData.age < 16 || formData.age > 120) {
+                    errors.age = 'Age must be between 16 and 120';
+                }
+
+                return errors;
+            }
+
+            // Display validation errors
+            displayErrors(errors) {
+                const fields = ['name', 'phone', 'email', 'company', 'address', 'age'];
+                
+                fields.forEach(field => {
+                    const errorElement = document.getElementById(`${field}Error`);
+                    const inputElement = document.getElementById(field);
+                    
+                    if (errors[field]) {
+                        errorElement.textContent = errors[field];
+                        errorElement.classList.remove('hidden');
+                        inputElement.classList.add('border-red-500');
+                    } else {
+                        errorElement.classList.add('hidden');
+                        inputElement.classList.remove('border-red-500');
+                    }
+                });
+            }
+
+            // Handle form submission
+            async handleSubmit(event) {
+                event.preventDefault();
+                
+                const fileInput = document.getElementById('fileUpload');
+                const selectedFile = fileInput.files[0];
+                let fileName = '';
+                let fileURL = '';
+
+                // If a file is selected, capture its name. No actual upload happens here.
+                if (selectedFile) {
+                    fileName = selectedFile.name;
+                    // For a real application, you'd upload the file to a cloud storage service
+                    // (e.g., Firebase Storage, AWS S3) and get a downloadable URL.
+                    // For this frontend-only example, we'll use a dummy URL.
+                    fileURL = `https://example.com/files/${encodeURIComponent(fileName)}`;
+                    this.showMessage(`File "${fileName}" selected. (Note: No actual upload/storage in this demo)`, 'success');
+                }
+
+
+                const formData = {
+                    name: document.getElementById('name').value.trim(),
+                    phone: document.getElementById('phone').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    company: document.getElementById('company').value.trim(),
+                    address: document.getElementById('address').value.trim(),
+                    age: parseInt(document.getElementById('age').value),
+                    available: document.getElementById('available').checked,
+                    dateAdded: new Date().toISOString(),
+                    fileName: fileName, // Store the name of the file
+                    fileURL: fileURL // Store the placeholder URL
+                };
+
+                const errors = this.validateForm(formData);
+                this.displayErrors(errors);
+
+                if (Object.keys(errors).length === 0) {
+                    if (this.editingIndex >= 0) {
+                        this.updateCustomer(formData);
+                    } else {
+                        this.addCustomer(formData);
+                    }
+                }
+            }
+
+            // Add new customer
+            addCustomer(customerData) {
+                this.customers.push(customerData);
+                this.saveCustomers();
+                this.renderTable();
+                this.updateStats();
+                this.resetForm();
+                this.showMessage('Partner added successfully!', 'success');
+            }
+
+            // Update existing customer
+            updateCustomer(customerData) {
+                this.customers[this.editingIndex] = { ...this.customers[this.editingIndex], ...customerData };
+                this.saveCustomers();
+                this.renderTable();
+                this.updateStats();
+                this.cancelEdit();
+                this.showMessage('Partner updated successfully!', 'success');
+            }
+
+            // Edit customer
+            editCustomer(index) {
+                const customer = this.customers[index];
+                this.editingIndex = index;
+                
+                // Populate form
+                document.getElementById('name').value = customer.name;
+                document.getElementById('phone').value = customer.phone;
+                document.getElementById('email').value = customer.email;
+                document.getElementById('company').value = customer.company;
+                document.getElementById('address').value = customer.address;
+                document.getElementById('age').value = customer.age;
+                document.getElementById('available').checked = customer.available;
+                
+                // Note: file input cannot be programmatically set for security reasons.
+                // The user would need to re-select the file if editing.
+                
+                // Update UI
+                document.getElementById('formTitle').textContent = 'Edit Partner';
+                document.getElementById('submitBtn').textContent = 'Update Partner';
+                document.getElementById('cancelBtn').classList.remove('hidden');
+                
+                // Scroll to form
+                document.getElementById('customerForm').scrollIntoView({ behavior: 'smooth' });
+            }
+
+            // Cancel edit mode
+            cancelEdit() {
+                this.editingIndex = -1;
+                this.resetForm();
+                document.getElementById('formTitle').textContent = 'Add New Partner';
+                document.getElementById('submitBtn').textContent = 'Add Partner';
+                document.getElementById('cancelBtn').classList.add('hidden');
+            }
+
+            // Delete customer
+            deleteCustomer(index) {
+                // Using custom dialog instead of confirm()
+                this.showCustomDialog(`Are you sure you want to delete ${this.customers[index].name}?`, true)
+                    .then(confirmed => {
+                        if (confirmed) {
+                            this.customers.splice(index, 1);
+                            this.saveCustomers();
+                            this.renderTable();
+                            this.updateStats();
+                            this.showMessage('Partner deleted successfully!', 'success');
+                        }
+                    });
+            }
+
+            // Reset form
+            resetForm() {
+                document.getElementById('customerForm').reset();
+                this.displayErrors({});
+            }
+
+            // Handle search
+            handleSearch(event) {
+                const searchTerm = event.target.value.toLowerCase().trim();
+                this.renderTable(searchTerm);
+            }
+
+            // Render table
+            renderTable(searchTerm = '') {
+                const tbody = document.getElementById('customerTableBody');
+                let filteredCustomers = this.customers;
+
+                if (searchTerm) {
+                    filteredCustomers = this.customers.filter(customer => 
+                        customer.name.toLowerCase().includes(searchTerm) ||
+                        customer.phone.toLowerCase().includes(searchTerm) ||
+                        customer.email.toLowerCase().includes(searchTerm) ||
+                        customer.company.toLowerCase().includes(searchTerm) ||
+                        customer.address.toLowerCase().includes(searchTerm)
+                    );
+                }
+
+                if (filteredCustomers.length === 0) {
+                    // Updated colspan to 9 for the new "Files" column
+                    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-gray-500">No partners found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filteredCustomers.map((customer, index) => `
+                    <tr class="border-b border-gray-200 hover:bg-gray-50 fade-in">
+                        <td class="p-3">${customer.name}</td>
+                        <td class="p-3">${customer.phone}</td>
+                        <td class="p-3">${customer.email}</td>
+                        <td class="p-3">${customer.company}</td>
+                        <td class="p-3 max-w-xs truncate">${customer.address}</td>
+                        <td class="p-3">${customer.age}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-1 rounded text-xs font-medium ${customer.available ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${customer.available ? 'Yes' : 'No'}
+                            </span>
+                        </td>
+                        <td class="p-3">
+                            ${customer.fileName ? `<a href="${customer.fileURL}" target="_blank" class="text-blue-600 hover:underline">${customer.fileName}</a>` : 'No file'}
+                        </td>
+                        <td class="p-3">
+                            <div class="flex space-x-2">
+                                <button onclick="db.editCustomer(${this.customers.indexOf(customer)})" 
+                                        class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition duration-200">
+                                    Edit
+                                </button>
+                                <button onclick="db.deleteCustomer(${this.customers.indexOf(customer)})" 
+                                        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition duration-200">
+                                    Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Update statistics
+            updateStats() {
+                const total = this.customers.length;
+                const available = this.customers.filter(c => c.available).length;
+                const companies = new Set(this.customers.map(c => c.company)).size;
+                const avgAge = total > 0 ? Math.round(this.customers.reduce((sum, c) => sum + c.age, 0) / total) : 0;
+
+                document.getElementById('totalCount').textContent = total;
+                document.getElementById('availableCount').textContent = available;
+                document.getElementById('companyCount').textContent = companies;
+                document.getElementById('avgAge').textContent = avgAge;
+            }
+
+            // Export to CSV
+            exportToCSV() {
+                if (this.customers.length === 0) {
+                    this.showMessage('No data to export', 'error');
+                    return;
+                }
+
+                // Added 'File Name' to headers
+                const headers = ['Name', 'Phone', 'Email', 'Company', 'Address', 'Age', 'Available', 'Date Added', 'File Name', 'File URL'];
+                const csvContent = [
+                    headers.join(','),
+                    ...this.customers.map(customer => [
+                        `"${customer.name}"`,
+                        `"${customer.phone}"`,
+                        `"${customer.email}"`,
+                        `"${customer.company}"`,
+                        `"${customer.address}"`,
+                        customer.age,
+                        customer.available ? 'Yes' : 'No',
+                        customer.dateAdded ? new Date(customer.dateAdded).toLocaleDateString() : '',
+                        `"${customer.fileName || ''}"`, // Include file name, empty if none
+                        `"${customer.fileURL || ''}"`    // Include file URL, empty if none
+                    ].join(','))
+                ].join('\n');
+
+                const blob = new Blob([csvContent], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `partners_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            // Handle CSV import
+            handleImport(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const csv = e.target.result;
+                        const lines = csv.split('\n');
+                        // Expecting headers: Name,Phone,Email,Company,Address,Age,Available,Date Added,File Name,File URL
+                        const headers = lines[0].split(','); // Not strictly used for parsing, but good for reference
+                        
+                        const imported = [];
+                        for (let i = 1; i < lines.length; i++) {
+                            if (lines[i].trim()) {
+                                const values = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/); // Handles commas within quoted strings
+                                if (values.length >= 8) { // Ensure enough columns for basic data
+                                    imported.push({
+                                        name: values[0]?.replace(/"/g, '').trim(),
+                                        phone: values[1]?.replace(/"/g, '').trim(),
+                                        email: values[2]?.replace(/"/g, '').trim(),
+                                        company: values[3]?.replace(/"/g, '').trim(),
+                                        address: values[4]?.replace(/"/g, '').trim(),
+                                        age: parseInt(values[5]) || 0,
+                                        available: values[6]?.toLowerCase().includes('yes'),
+                                        dateAdded: values[7]?.replace(/"/g, '').trim() || new Date().toISOString(),
+                                        fileName: values[8]?.replace(/"/g, '').trim() || '', // Import file name
+                                        fileURL: values[9]?.replace(/"/g, '').trim() || ''  // Import file URL
+                                    });
+                                }
+                            }
+                        }
+                        
+                        this.customers.push(...imported);
+                        this.saveCustomers();
+                        this.renderTable();
+                        this.updateStats();
+                        this.showMessage(`Imported ${imported.length} partners successfully!`, 'success');
+                    } catch (error) {
+                        console.error("Error during CSV import:", error);
+                        this.showMessage('Error importing CSV file. Please check the format and try again.', 'error');
+                    }
+                };
+                reader.readAsText(file);
+                event.target.value = ''; // Clear the file input
+            }
+
+            // Clear all data
+            clearAllData() {
+                // Using custom dialog instead of confirm()
+                this.showCustomDialog('Are you sure you want to delete all partners? This action cannot be undone.', true)
+                    .then(confirmed => {
+                        if (confirmed) {
+                            this.customers = [];
+                            this.saveCustomers();
+                            this.renderTable();
+                            this.updateStats();
+                            this.showMessage('All data cleared successfully!', 'success');
+                        }
+                    });
+            }
+
+            // Show success/error message
+            showMessage(message, type = 'success') {
+                const messageEl = document.getElementById('successMessage');
+                const textEl = document.getElementById('successText');
+                
+                textEl.textContent = message;
+                messageEl.className = `success-message fade-in ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+                messageEl.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    messageEl.classList.add('hidden');
+                }, 3000);
+            }
+
+            /**
+             * Displays a custom alert/confirm dialog.
+             * @param {string} message - The message to display.
+             * @param {boolean} isConfirm - If true, shows a "Cancel" button for confirmation.
+             * @returns {Promise<boolean>} Resolves to true for confirm, false for cancel, or just closes for alert.
+             */
+            showCustomDialog(message, isConfirm = false) {
+                return new Promise((resolve) => {
+                    const customAlertDialog = document.getElementById('customAlertDialog');
+                    const customAlertMessage = document.getElementById('customAlertMessage');
+                    const customAlertConfirmBtn = document.getElementById('customAlertConfirmBtn');
+                    const customAlertCancelBtn = document.getElementById('customAlertCancelBtn');
+                    const customAlertOverlay = document.getElementById('customAlertOverlay');
+
+                    customAlertMessage.textContent = message;
+                    customAlertConfirmBtn.textContent = isConfirm ? 'Confirm' : 'OK';
+                    customAlertCancelBtn.classList.toggle('hidden', !isConfirm);
+
+                    customAlertDialog.classList.remove('hidden');
+                    customAlertOverlay.classList.remove('hidden');
+
+                    const handleConfirm = () => {
+                        customAlertDialog.classList.add('hidden');
+                        customAlertOverlay.classList.add('hidden');
+                        customAlertConfirmBtn.removeEventListener('click', handleConfirm);
+                        customAlertCancelBtn.removeEventListener('click', handleCancel);
+                        resolve(true);
+                    };
+
+                    const handleCancel = () => {
+                        customAlertDialog.classList.add('hidden');
+                        customAlertOverlay.classList.add('hidden');
+                        customAlertConfirmBtn.removeEventListener('click', handleConfirm);
+                        customAlertCancelBtn.removeEventListener('click', handleCancel);
+                        resolve(false);
+                    };
+
+                    customAlertConfirmBtn.addEventListener('click', handleConfirm);
+                    customAlertCancelBtn.addEventListener('click', handleCancel);
+                });
+            }
+        }
+
+        // Initialize the application
+        let db;
+        document.addEventListener('DOMContentLoaded', () => {
+            db = new CustomerDatabase();
+        });
+    </script>
+</body>
+</html>
